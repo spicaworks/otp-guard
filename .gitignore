@@ -1,0 +1,17 @@
+# 发布产物与打包文件
+dist/
+*.zip
+*.crx
+*.pem
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+
+# Node 依赖
+node_modules/
+
+# 操作系统杂项
+.DS_Store
+Thumbs.db
+desktop.ini

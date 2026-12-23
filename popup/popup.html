@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OTP Guard — 验证码防误存密码</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- 头部状态区 -->
+    <header class="header">
+      <div class="brand">
+        <img class="brand-icon" src="../icons/icon48.png" alt="OTP Guard" width="28" height="28" />
+        <div class="brand-text">
+          <div class="brand-title">OTP Guard</div>
+          <div class="brand-sub">验证码防误存密码</div>
+        </div>
+      </div>
+      <span id="statusPill" class="pill pill-active">保护中</span>
+    </header>
+
+    <!-- 当前站点与核心指标 -->
+    <section class="summary-card">
+      <div class="host-row">
+        <span class="host-label">当前站点</span>
+        <span id="hostBadge" class="host-badge" title="">加载中...</span>
+      </div>
+      <div class="metric-row">
+        <div class="metric-main">
+          <span id="protectedCount" class="metric-num">0</span>
+          <span class="metric-unit">个输入框已受保护</span>
+        </div>
+        <div id="metricHint" class="metric-hint">自动注入 one-time-code 标记</div>
+      </div>
+    </section>
+
+    <!-- 开关设置组 -->
+    <section class="card">
+      <div class="toggle-item">
+        <div class="toggle-info">
+          <div class="toggle-title">全局启用防误存保护</div>
+          <div class="toggle-desc">自动识别验证码框并阻断密码保存提示</div>
+        </div>
+        <label class="switch">
+          <input id="toggleEnabled" type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-item">
+        <div class="toggle-info">
+          <div class="toggle-title">在当前网站暂停保护</div>
+          <div class="toggle-desc">仅停用当前站点，不影响其他网站</div>
+        </div>
+        <label class="switch">
+          <input id="toggleSitePaused" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-item">
+        <div class="toggle-info">
+          <div class="toggle-title">将误设密文验证码转为明文</div>
+          <div class="toggle-desc">修复部分网站把短信验证码写成密码星号</div>
+        </div>
+        <label class="switch">
+          <input id="toggleConvertType" type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-item">
+        <div class="toggle-info">
+          <div class="toggle-title">页面高亮显示已保护输入框</div>
+          <div class="toggle-desc">以绿色虚线外框标注，方便排查与自测</div>
+        </div>
+        <label class="switch">
+          <input id="toggleHighlight" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <!-- 操作按钮 -->
+    <section class="actions">
+      <button id="btnStartPicker" type="button" class="btn btn-primary">
+        🎯 手动点选当前页验证码框
+      </button>
+      <button id="btnCopySettingsUrl" type="button" class="btn btn-secondary">
+        📋 复制 Chrome 密码设置地址
+      </button>
+      <div id="toastMsg" class="toast" hidden></div>
+    </section>
+
+    <!-- 本页已保护输入框 -->
+    <section class="card">
+      <div class="section-header">
+        <span class="section-title">本页已保护输入框</span>
+        <button id="btnRescan" type="button" class="link-btn">重新扫描</button>
+      </div>
+      <div id="fieldsList" class="fields-list">
+        <div class="empty-tip">当前页面暂未检测到验证码输入框</div>
+      </div>
+    </section>
+
+    <!-- 当前站点手动规则（如有） -->
+    <section id="manualRulesSection" class="card" hidden>
+      <div class="section-header">
+        <span class="section-title">当前站点手动规则</span>
+      </div>
+      <div id="manualRulesList" class="rules-list"></div>
+    </section>
+
+    <footer class="footer">
+      纯本地运行 · 零联网权限 · 绝不读取输入内容
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

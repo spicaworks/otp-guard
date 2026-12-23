@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OTP Guard 本地功能自测页</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 24px 16px 48px;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .full {
+      grid-column: 1 / -1;
+    }
+    .header-box {
+      background: #064e3b;
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .header-box h1 {
+      margin: 0 0 6px;
+      font-size: 20px;
+    }
+    .header-box p {
+      margin: 0;
+      font-size: 13px;
+      color: #d1fae5;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      color: #0f172a;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .badge-otp { background: #dcfce7; color: #166534; }
+    .badge-safe { background: #e0f2fe; color: #075985; }
+    .badge-manual { background: #fef3c7; color: #92400e; }
+    .form-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    input[type="text"],
+    input[type="password"],
+    input[type="tel"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    button.btn {
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.btn-green {
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #ffffff;
+    }
+    .split-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .split-group input {
+      width: 42px;
+      height: 44px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      padding: 0;
+    }
+    .captcha-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .status-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .status-table th,
+    .status-table td {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 8px 10px;
+      text-align: left;
+    }
+    .status-table th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 600;
+    }
+    .tag-ok {
+      color: #166534;
+      background: #dcfce7;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .tag-wait {
+      color: #92400e;
+      background: #fef3c7;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .tag-skip {
+      color: #075985;
+      background: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .mono {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11.5px;
+    }
+    .hint {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+    @media (max-width: 780px) {
+      .wrap { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header-box full">
+      <h1>OTP Guard — 本地交互与误伤校验自测页</h1>
+      <p>
+        请确认已在 <code>chrome://extensions</code> 加载扩展；若通过 <code>file://</code> 本地打开本页，请先在扩展「详情」中勾选<strong>「允许访问文件网址」</strong>后刷新。下方实时监测面板会自动展示每个输入框的保护状态。
+      </p>
+    </div>
+
+    <!-- 实时监测面板 -->
+    <div class="card full">
+      <div class="form-row" style="justify-content: space-between; margin-bottom: 8px;">
+        <h2 style="margin: 0;">实时状态监测面板</h2>
+        <button id="refreshPanelBtn" type="button" class="btn">刷新状态读取</button>
+      </div>
+      <table class="status-table">
+        <thead>
+          <tr>
+            <th>场景描述</th>
+            <th>预期结果</th>
+            <th>当前 type</th>
+            <th>当前 autocomplete</th>
+            <th>保护标记 (data-otp-guard)</th>
+            <th>校验结论</th>
+          </tr>
+        </thead>
+        <tbody id="monitorBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 场景 1 -->
+    <div class="card">
+      <h2>1. 手机号 + 密文短信验证码 <span class="badge badge-otp">应保护且转明文</span></h2>
+      <form onsubmit="event.preventDefault();">
+        <label class="field-label" for="s1-phone">手机号（即使旁有按钮也绝不能误判）</label>
+        <div class="form-row">
+          <input id="s1-phone" type="tel" maxlength="11" placeholder="请输入11位手机号" />
+          <button type="button" class="btn">获取验证码</button>
+        </div>
+        <label class="field-label" for="s1-sms">短信验证码（原为 type="password" + new-password）</label>
+        <div class="form-row">
+          <input id="s1-sms" type="password" autocomplete="new-password" maxlength="6" placeholder="请输入短信验证码" />
+        </div>
+      </form>
+    </div>
+
+    <!-- 场景 2 -->
+    <div class="card">
+      <h2>2. 账号密码 + 图形验证码 <span class="badge badge-otp">仅验证码受保护</span></h2>
+      <form onsubmit="event.preventDefault();">
+        <label class="field-label" for="s2-user">账号</label>
+        <div class="form-row">
+          <input id="s2-user" type="text" name="username" autocomplete="username" placeholder="请输入用户名" />
+        </div>
+        <label class="field-label" for="s2-pwd">真实登录密码（绝不误伤）</label>
+        <div class="form-row">
+          <input id="s2-pwd" type="password" name="password" autocomplete="current-password" placeholder="请输入登录密码" />
+        </div>
+        <label class="field-label" for="s2-captcha">图形验证码</label>
+        <div class="form-row">
+          <input id="s2-captcha" type="text" placeholder="请输入图形验证码" maxlength="4" />
+          <div class="captcha-box">
+            <svg id="captchaSvg" width="84" height="34" viewBox="0 0 84 34" role="img" aria-label="图形验证码">
+              <rect width="84" height="34" rx="6" fill="#e2e8f0" />
+              <line x1="6" y1="26" x2="78" y2="8" stroke="#94a3b8" stroke-width="1.5" />
+              <text x="14" y="23" font-size="18" font-weight="bold" fill="#1e293b" letter-spacing="3">7K9P</text>
+            </svg>
+            <button type="button" class="btn" id="refreshCaptchaBtn">换一张</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- 场景 3 -->
+    <div class="card">
+      <h2>3. 6 格独立数字 OTP 分格输入 <span class="badge badge-otp">应全部保护</span></h2>
+      <div class="hint">模拟现代登录页常见的 6 格 <code>maxlength="1"</code> 验证码输入控件</div>
+      <div id="s3-group" class="split-group">
+        <input id="s3-slot-1" type="text" maxlength="1" inputmode="numeric" />
+        <input id="s3-slot-2" type="text" maxlength="1" inputmode="numeric" />
+        <input id="s3-slot-3" type="text" maxlength="1" inputmode="numeric" />
+        <input id="s3-slot-4" type="text" maxlength="1" inputmode="numeric" />
+        <input id="s3-slot-5" type="text" maxlength="1" inputmode="numeric" />
+        <input id="s3-slot-6" type="text" maxlength="1" inputmode="numeric" />
+      </div>
+    </div>
+
+    <!-- 场景 4 -->
+    <div class="card">
+      <h2>4. 6 位纯数字支付密码框 <span class="badge badge-safe">红线：绝不误伤</span></h2>
+      <label class="field-label" for="s4-pay">支付密码（保持 password 且不注入 otp）</label>
+      <div class="form-row">
+        <input id="s4-pay" type="password" maxlength="6" inputmode="numeric" placeholder="请输入6位支付密码" />
+      </div>
+    </div>
+
+    <!-- 场景 5 -->
+    <div class="card">
+      <h2>5. SPA 动态弹窗异步插入表单 <span class="badge badge-otp">MutationObserver</span></h2>
+      <div class="form-row">
+        <button id="spawnSpaBtn" type="button" class="btn btn-green">点击模拟弹出邮箱验证码表单</button>
+      </div>
+      <div id="spaMount"></div>
+    </div>
+
+    <!-- 场景 6 -->
+    <div class="card">
+      <h2>6. Open Shadow DOM 内嵌 2FA 口令 <span class="badge badge-otp">穿透 Shadow DOM</span></h2>
+      <div id="shadowHost"></div>
+    </div>
+
+    <!-- 场景 7 -->
+    <div class="card">
+      <h2>7. 邀请码 / 优惠码输入框 <span class="badge badge-safe">绝不误判</span></h2>
+      <label class="field-label" for="s7-invite">邀请码</label>
+      <div class="form-row">
+        <input id="s7-invite" type="text" name="inviteCode" placeholder="选填：输入好友邀请码" maxlength="6" />
+      </div>
+      <label class="field-label" for="s7-coupon">优惠码</label>
+      <div class="form-row">
+        <input id="s7-coupon" type="text" name="promoCode" placeholder="请输入优惠码" maxlength="8" />
+      </div>
+    </div>
+
+    <!-- 场景 8 -->
+    <div class="card">
+      <h2>8. 无提示词匿名输入框 <span class="badge badge-manual">测手动点选功能</span></h2>
+      <div class="hint">此框刻意无任何提示词或按钮；请点击浏览器右上角扩展图标 →「手动点选当前页验证码框」来选中它。</div>
+      <div class="form-row" style="margin-top: 8px;">
+        <input id="s8-anon" type="text" data-case="anonymous-field" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 图形验证码局部刷新模拟
+      const codes = ['7K9P', '4M2X', '9Q6D', '3W8A'];
+      let codeIdx = 0;
+      document.getElementById('refreshCaptchaBtn').addEventListener('click', () => {
+        codeIdx = (codeIdx + 1) % codes.length;
+        const txt = document.querySelector('#captchaSvg text');
+        if (txt) txt.textContent = codes[codeIdx];
+      });
+
+      // 场景 5：异步挂载 SPA 邮箱验证码框
+      document.getElementById('spawnSpaBtn').addEventListener('click', () => {
+        const mount = document.getElementById('spaMount');
+        if (document.getElementById('s5-email-otp')) return;
+        const box = document.createElement('div');
+        box.innerHTML =
+          '<label class="field-label" for="s5-email-otp">动态弹出的邮箱验证码</label>' +
+          '<div class="form-row">' +
+          '<input id="s5-email-otp" type="password" placeholder="请输入邮箱验证码" maxlength="6" />' +
+          '<button type="button" class="btn">重新发送</button>' +
+          '</div>';
+        mount.appendChild(box);
+        setTimeout(renderMonitorTable, 120);
+      });
+
+      // 场景 6：Open Shadow DOM 2FA 输入框
+      const shadowHost = document.getElementById('shadowHost');
+      const shadow = shadowHost.attachShadow({ mode: 'open' });
+      shadow.innerHTML =
+        '<style>input{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;}label{display:block;font-size:12px;color:#475569;margin-bottom:4px;}</style>' +
+        '<label for="s6-totp">Authenticator 2FA 动态口令</label>' +
+        '<input id="s6-totp" name="totpCode" type="password" maxlength="6" placeholder="请输入6位两步验证码" />';
+
+      function getWatchTargets() {
+        return [
+          {
+            label: '1a. 手机号框 (s1-phone)',
+            expect: 'ignore',
+            el: () => document.getElementById('s1-phone')
+          },
+          {
+            label: '1b. 密文短信验证码 (s1-sms)',
+            expect: 'protect_plain',
+            el: () => document.getElementById('s1-sms')
+          },
+          {
+            label: '2a. 真实登录密码 (s2-pwd)',
+            expect: 'ignore',
+            el: () => document.getElementById('s2-pwd')
+          },
+          {
+            label: '2b. 图形验证码 (s2-captcha)',
+            expect: 'protect',
+            el: () => document.getElementById('s2-captcha')
+          },
+          {
+            label: '3. 分格 OTP 第1格 (s3-slot-1)',
+            expect: 'protect',
+            el: () => document.getElementById('s3-slot-1')
+          },
+          {
+            label: '4. 6位支付密码 (s4-pay)',
+            expect: 'ignore',
+            el: () => document.getElementById('s4-pay')
+          },
+          {
+            label: '5. SPA 邮箱验证码 (s5-email-otp)',
+            expect: 'protect_plain',
+            el: () => document.getElementById('s5-email-otp')
+          },
+          {
+            label: '6. Shadow DOM 2FA (s6-totp)',
+            expect: 'protect_plain',
+            el: () => shadow.getElementById('s6-totp')
+          },
+          {
+            label: '7a. 邀请码 (s7-invite)',
+            expect: 'ignore',
+            el: () => document.getElementById('s7-invite')
+          },
+          {
+            label: '7b. 优惠码 (s7-coupon)',
+            expect: 'ignore',
+            el: () => document.getElementById('s7-coupon')
+          },
+          {
+            label: '8. 匿名测试框 (s8-anon)',
+            expect: 'manual',
+            el: () => document.getElementById('s8-anon')
+          }
+        ];
+      }
+
+      function renderMonitorTable() {
+        const tbody = document.getElementById('monitorBody');
+        tbody.innerHTML = '';
+        const list = getWatchTargets();
+
+        for (const item of list) {
+          const el = item.el();
+          const tr = document.createElement('tr');
+          if (!el) {
+            tr.innerHTML =
+              `<td>${item.label}</td>` +
+              `<td>${item.expect === 'protect_plain' ? '保护并转明文' : '待创建'}</td>` +
+              `<td colspan="3" class="mono">尚未点击按钮弹出</td>` +
+              `<td><span class="tag-wait">等待触发</span></td>`;
+            tbody.appendChild(tr);
+            continue;
+          }
+
+          const curType = el.getAttribute('type') || el.type || 'text';
+          const curAc = el.getAttribute('autocomplete') || '(无)';
+          const guard = el.getAttribute('data-otp-guard') || '0';
+
+          let expectText = '';
+          let statusHtml = '';
+
+          if (item.expect === 'ignore') {
+            expectText = '保持原样（不误伤）';
+            const pass = guard !== '1' && curAc !== 'one-time-code';
+            statusHtml = pass
+              ? '<span class="tag-skip">通过（未误伤）</span>'
+              : '<span class="tag-wait">异常：被误判保护</span>';
+          } else if (item.expect === 'protect_plain') {
+            expectText = '保护 + 转 text';
+            const pass =
+              guard === '1' &&
+              curAc === 'one-time-code' &&
+              curType === 'text';
+            statusHtml = pass
+              ? '<span class="tag-ok">已保护并转明文</span>'
+              : '<span class="tag-wait">未生效</span>';
+          } else if (item.expect === 'protect') {
+            expectText = '保护 (one-time-code)';
+            const pass = guard === '1' && curAc === 'one-time-code';
+            statusHtml = pass
+              ? '<span class="tag-ok">已保护</span>'
+              : '<span class="tag-wait">未生效</span>';
+          } else {
+            expectText = '默认不护；点选后保护';
+            statusHtml =
+              guard === '1' && curAc === 'one-time-code'
+                ? '<span class="tag-ok">手动规则已生效</span>'
+                : '<span class="tag-skip">等待手动点选</span>';
+          }
+
+          tr.innerHTML =
+            `<td>${item.label}</td>` +
+            `<td>${expectText}</td>` +
+            `<td class="mono">${curType}</td>` +
+            `<td class="mono">${curAc}</td>` +
+            `<td class="mono">${guard === '1' ? '1 (' + (el.getAttribute('data-otp-guard-kind') || '') + ')' : '0'}</td>` +
+            `<td>${statusHtml}</td>`;
+          tbody.appendChild(tr);
+        }
+      }
+
+      document
+        .getElementById('refreshPanelBtn')
+        .addEventListener('click', renderMonitorTable);
+
+      renderMonitorTable();
+      setInterval(renderMonitorTable, 600);
+    })();
+  </script>
+</body>
+</html>
